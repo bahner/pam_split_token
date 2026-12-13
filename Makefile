@@ -21,8 +21,17 @@ all: $(TARGET)
 $(TARGET): $(OBJS)
 	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LIBS)
 
+# Run the regression test suite. Requires Linux-PAM development headers and a
+# Linux-PAM with pam_start_confdir() (1.5 or newer).
+test:
+	sh tests/run-tests.sh
+
+# Same tests built with AddressSanitizer/LeakSanitizer.
+test-asan:
+	SANITIZE=address sh tests/run-tests.sh
+
 # Clean up the build files
 clean:
 	rm -f $(OBJS) $(TARGET)
 
-.PHONY: all clean
+.PHONY: all test test-asan clean

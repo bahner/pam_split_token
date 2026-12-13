@@ -91,10 +91,11 @@ Do not print or log `PAM_SPLIT_TOKEN`.
 
 ## Retries
 
-The module is not idempotent. After a successful split, `PAM_AUTHTOK`
-contains only the password, without `+`. A second authentication attempt on
-the same PAM handle must set `PAM_AUTHTOK` again (or use a new PAM
-transaction), otherwise the module fails with "No '+' found".
+Linux-PAM clears `PAM_AUTHTOK` after `pam_authenticate()` returns. With
+`query_missing_token`, a new authentication attempt on the same PAM handle
+prompts again and works normally. Without `query_missing_token`, every
+attempt must be preceded by a module that sets `PAM_AUTHTOK`; otherwise the
+module fails because `PAM_AUTHTOK` is empty.
 
 ## Building
 
@@ -107,6 +108,28 @@ make
 Install the resulting `pam_split_token.so` in the PAM module directory
 (for example `/lib/x86_64-linux-gnu/security/`) with root ownership and
 permissions that prevent non-root users from modifying it.
+
+## Testing
+
+```sh
+make test
+make test-asan
+```
+
+The tests build the module, helper PAM modules and a harness in a temporary
+directory and run real PAM transactions through `pam_start_confdir()`. They
+cover the prompt and pre-set `PAM_AUTHTOK` paths, the historical
+use-after-free regression, boundary lengths, malformed credentials, stale
+`PAM_SPLIT_TOKEN` handling, `forward_pass`, retries, `pam_setcred` and
+repeated transactions.
+
+Requirements: Linux-PAM development headers (`libpam0g-dev` on
+Debian/Ubuntu) and a Linux-PAM with `pam_start_confdir()` (1.5 or newer).
+If PAM is installed in a non-standard location, set `PAM_CFLAGS` and
+`PAM_LIBS` when invoking the test script.
+
+`make test-asan` builds the module and test helpers with
+AddressSanitizer/LeakSanitizer and fails on memory-safety errors or leaks.
 
 ## License
 
