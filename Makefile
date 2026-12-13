@@ -1,8 +1,13 @@
 # Variables
+CC ?= cc
 TARGET = pam_split_token.so
 OBJS = pam_split_token.o
-CFLAGS = -fPIC -Wall
-LDFLAGS = -shared
+
+# Build a hardened PAM module. -Werror keeps known warnings out of the build.
+CFLAGS ?= -O2 -fPIC -Wall -Wextra -Werror \
+          -D_FORTIFY_SOURCE=3 -fstack-protector-strong \
+          -fstack-clash-protection
+LDFLAGS ?= -shared -Wl,-z,relro,-z,now,-z,noexecstack
 LIBS = -lpam
 
 # Default target
@@ -19,3 +24,5 @@ $(TARGET): $(OBJS)
 # Clean up the build files
 clean:
 	rm -f $(OBJS) $(TARGET)
+
+.PHONY: all clean
